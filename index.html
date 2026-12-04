@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>曝光练习场</title>
+<meta name="description" content="拖一拖光圈、快门、ISO，看一张孔雀特写的亮度、背景虚化、拖影和颗粒怎么变。">
+<meta property="og:title" content="曝光练习场">
+<meta property="og:description" content="拖一拖光圈、快门、ISO，看照片怎么变。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2730%27 fill=%27%230b3a36%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2718%27 fill=%27none%27 stroke=%27%23e9ad45%27 stroke-width=%276%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%277%27 fill=%27%236aaeff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* VOICE everyday learning: friendly, exact, no jargon without a gloss
+   IDEA the camera's own rear screen: live view with the exposure readout and meter along the bottom
+   PICTURE a live peacock close-up that brightens, blurs, smears and grains as the knobs move
+   COLOUR white ground, deep peacock-teal band, peacock blue for controls, bronze for camera-set values and warnings
+   TYPE Noto Sans SC for text, Barlow Semi Condensed for camera numerals
+   LAYOUT laptop: screen left (sticky), controls right in the teal band; phone: title, screen, controls, slim sticky readout */
+:root{color-scheme:light;--bg:#ffffff;--ink:#102321;--muted:#4f625f;--line:#d9e3e1;--soft:#e9f2f0;--blue:#145fb5;--ok:#17653a;--mid:#7a4d00;--bad:#b3261e;--band:#0b3a36}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1716);--ink:light-dark(#102321,#e2edeb);--muted:light-dark(#4f625f,#9fb4b0);--line:light-dark(#d9e3e1,#24352f);--soft:light-dark(#e9f2f0,#11201e);--blue:light-dark(#145fb5,#6aaeff);--ok:light-dark(#17653a,#72d39c);--mid:light-dark(#7a4d00,#e9ad45);--bad:light-dark(#b3261e,#ff8f86);--band:light-dark(#0b3a36,#071c1a)}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.15;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);font-weight:700}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:17px;font-weight:700}
+p{margin:0 0 12px}
+.num{font-family:"Barlow Semi Condensed","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+a{color:var(--blue)}
+.hero{background:var(--band);color:#e7f2f0}
+.hero a,.foot a{color:#9fd0ff}
+.lede{color:#b9d0cc;max-width:64ch;margin:12px 0 0}
+.stage{display:grid;grid-template-columns:clamp(250px,40vw,500px) minmax(0,1fr);gap:clamp(18px,3vw,44px);margin-top:26px;align-items:start}
+.cam{margin:0;position:sticky;top:14px}
+.screen{position:relative;width:min(calc(100% - 20px),max(220px,calc((100svh - 230px)*2/3)));aspect-ratio:2/3;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #000,0 0 0 9px #191d1c,0 0 0 10px #343b39;margin:10px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen canvas[hidden]{display:none}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#8fb1ab;font-size:14px}
+.loading[hidden]{display:none}
+.osd{position:absolute;inset:0;pointer-events:none;font-family:"Barlow Semi Condensed",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.osd .mode{position:absolute;left:4%;top:3%;font-weight:700;font-size:clamp(14px,2.2vw,19px);border:1.5px solid #fff;border-radius:4px;padding:0 7px;line-height:1.35}
+.osd .af{position:absolute;left:42.6%;top:30.2%;width:9.8%;height:6.6%;border:2px solid #57ff86;border-radius:3px;transform:translate(0,0)}
+.osd .bar{position:absolute;left:0;right:0;bottom:0;padding:16% 4% 3%;background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:clamp(14px,2.3vw,21px);font-weight:600}
+.meter{flex:1 0 100%;position:relative;height:16px;margin-top:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/18)) bottom/100% 6px no-repeat}
+.meter::after{content:"";position:absolute;left:calc(50% - 1px);bottom:0;width:2px;height:12px;background:#fff}
+.meter i{position:absolute;bottom:7px;width:0;height:0;border:6px solid transparent;border-top:8px solid #ffd257;transform:translateX(-6px)}
+.blink{color:#ffd257;animation:bl 1s steps(2,start) infinite}
+@keyframes bl{to{visibility:hidden}}
+.cap{margin:22px 0 0;color:#d4e6e2;font-size:15px;min-height:5.2em;max-width:34em}
+.cap b{color:#fff}
+.small{font-size:13px;color:#8fb1ab;margin-top:6px}
+.ctrl{display:grid;gap:22px}
+.grp{display:grid;gap:12px}
+.grp>h3{color:#e7f2f0}
+.hint{margin:0;background:#0f4b45;border-radius:10px;padding:10px 12px;font-size:14px;color:#e7f2f0}
+.hint[hidden]{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#0f4b45;padding:5px;border-radius:12px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#cfe3df;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}
+.seg button[aria-pressed=true]{background:#eaf5f3;color:#0b3a36}
+.seg button:focus-visible,.chips button:focus-visible,.go:focus-visible,.ghost:focus-visible,select:focus-visible{outline:2px solid #9fd0ff;outline-offset:2px}
+.go:focus-visible{outline-color:var(--blue)}
+.mdesc{font-size:14px;color:#b9d0cc;margin:0}
+.k{display:grid;gap:2px}
+.kh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.kh label{font-weight:600}
+.kh b{font-size:24px;font-weight:700;color:#fff}
+.auto{font-size:13px;color:#14130f;background:#e9ad45;border-radius:4px;padding:0 6px;line-height:1.6}
+.auto[hidden]{display:none}
+.sw{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;color:#d8ebe7;cursor:pointer;min-height:44px}
+.sw input{width:20px;height:20px;accent-color:#3d9bff}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#8fb1ab}
+.ends span:last-child{text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2b5f59}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid #3d9bff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2b5f59}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #3d9bff}
+input[type=range]:disabled{cursor:default}
+input[type=range]:disabled::-webkit-slider-thumb{background:#1d2a28;border-color:#e9ad45}
+input[type=range]:disabled::-moz-range-thumb{background:#1d2a28;border-color:#e9ad45}
+input[type=range]:focus-visible{outline:2px solid #9fd0ff;outline-offset:2px;border-radius:6px}
+.minss{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:#d8ebe7;margin-top:6px}
+.minss[hidden]{display:none}
+select{font-size:16px;min-height:40px;border-radius:8px;border:1px solid #3c7770;background:#0f3f3b;color:#eaf5f3;padding:4px 8px}
+.lab{font-size:14px;color:#b9d0cc;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid #33706a;background:transparent;color:#d3e7e3;font-size:15px;font-weight:500;line-height:1.2;cursor:pointer}
+.chips button[aria-pressed=true]{background:#eaf5f3;color:#0b3a36;border-color:#eaf5f3}
+.out{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#1f544e;border:1px solid #1f544e;border-radius:10px;overflow:hidden}
+.out div{background:#0c403b;padding:9px 12px}
+.out dt{font-size:13px;color:#9fbfb9}
+.out dd{margin:0;font-size:15px;color:#f0f8f6}
+.ghost{justify-self:start;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #3c7770;background:transparent;color:#d8ebe7;font-size:15px;font-weight:500;cursor:pointer}
+.sticky{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px max(16px,4vw);background:#061917;color:#eaf5f3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.sticky[hidden]{display:none}
+.sticky canvas{width:44px;height:66px;border-radius:4px;flex:none}
+.sticky .num{font-size:18px;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 12px}
+.toc{padding-block:12px;border-bottom:1px solid var(--line)}
+.toc .wrap{display:flex;gap:6px 18px;overflow-x:auto;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:15px;padding:8px 0}
+.toc a:hover{color:var(--blue)}
+.tint{background:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card p{margin:0;color:var(--muted)}
+.card p b{color:var(--ink)}
+.go{margin-top:auto;align-self:start;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;color:light-dark(#fff,#04223f);font-size:15px;font-weight:600;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:start}
+.lead{font-size:17px;max-width:62ch}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:14px}
+td.n{white-space:nowrap}
+.note{font-size:14px;color:var(--muted)}
+.claims{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:12px 28px}
+.claim{border-top:1px solid var(--line);padding-top:12px}
+.claim h3{font-weight:600;margin:6px 0}
+.claim p{margin:0;color:var(--muted)}
+.v{display:inline-block;font-size:13px;font-weight:700;border-radius:4px;padding:0 8px;line-height:1.7}
+.v.y{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.v.h{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.v.n{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+ul.plain{margin:0;padding-left:1.2em;display:grid;gap:8px}
+.foot{background:var(--band);color:#b9d0cc;font-size:14px}
+.foot h2{color:#e7f2f0;font-size:20px}
+.foot ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.stage{grid-template-columns:minmax(0,1fr)}.cam{position:static}.screen{width:min(calc(100% - 20px),calc(58svh*2/3));margin:10px auto}.cap{min-height:0}.out{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:none;max-width:45%}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none;text-decoration:underline}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="sticky" id="sticky" hidden aria-hidden="true"><canvas id="mini" width="88" height="132"></canvas><div class="num" id="stv"></div></div>
+
+<section class="band hero" id="lab">
+ <div class="wrap">
+  <h1>光圈、快门、ISO，拖一拖就明白</h1>
+  <p class="lede">这只孔雀按你的 A7R VI 和 24-70mm F2.8 GM II 来算。拧一拧旋钮，看照片的亮度、背景、动作和颗粒怎么跟着变。标着“相机定”的，是相机替你自动调的值。</p>
+  <div class="stage">
+   <figure class="cam">
+    <div class="screen" id="screen">
+     <canvas id="view" width="600" height="900" role="img" aria-label="模拟取景画面：孔雀的头和脖子，背后是绿植"></canvas>
+     <canvas id="gl" hidden role="img" aria-label="模拟取景画面：孔雀的头和脖子，背后是虚化的花园"></canvas>
+     <div class="loading" id="loading">正在准备画面…</div>
+     <div class="osd" aria-hidden="true">
+      <span class="mode" id="osd-mode">A</span>
+      <span class="af" id="osd-af"></span>
+      <div class="bar"><span id="osd-t"></span><span id="osd-f"></span><span id="osd-ec"></span><span id="osd-iso"></span><div class="meter"><i id="osd-m"></i></div></div>
+     </div>
+    </div>
+    <figcaption>
+     <p class="cap" id="cap" aria-live="polite"></p>
+     <p class="small" id="note">示意画面：孔雀和背景是画的，虚化、拖影和颗粒按光学公式估算，算法写在页面最后。</p>
+    </figcaption>
+   </figure>
+
+   <div class="ctrl">
+    <p class="hint" id="labhint" hidden></p>
+    <div class="grp">
+     <h3>拍摄模式</h3>
+     <div class="seg" role="group" aria-label="拍摄模式">
+      <button type="button" data-mode="A">A 光圈优先</button>
+      <button type="button" data-mode="S">S 快门优先</button>
+      <button type="button" data-mode="M">M 手动</button>
+     </div>
+     <p class="mdesc" id="mdesc"></p>
+    </div>
+
+    <div class="grp">
+     <h3>三个旋钮，外加曝光补偿</h3>
+     <div class="k">
+      <div class="kh"><label for="ap">光圈</label><b class="num" id="apv"></b><span class="auto" id="apa">相机定</span></div>
+      <input type="range" id="ap" min="0" max="18" step="1" value="0">
+      <div class="ends"><span>F2.8 进光多 · 背景虚</span><span>F22 进光少 · 清楚的范围最厚</span></div>
+     </div>
+     <div class="k">
+      <div class="kh"><label for="sh">快门</label><b class="num" id="shv"></b><span class="auto" id="sha">相机定</span></div>
+      <input type="range" id="sh" min="0" max="54" step="1" value="9">
+      <div class="ends"><span>1/8000 秒 定格动作</span><span>30 秒 进光多 · 会拖影</span></div>
+     </div>
+     <div class="k">
+      <div class="kh"><label for="iso">ISO</label><b class="num" id="isov"></b><span class="auto" id="isoa">相机定</span><label class="sw"><input type="checkbox" id="isoauto" checked>自动 ISO</label></div>
+      <input type="range" id="iso" min="0" max="25" step="1" value="0">
+      <div class="ends"><span>100 最干净</span><span>32000 最亮 · 颗粒最多</span></div>
+      <div class="minss" id="minssrow"><label for="minss">自动 ISO 时，快门最慢放到</label><select id="minss"></select></div>
+     </div>
+     <div class="k">
+      <div class="kh"><label for="ec">曝光补偿</label><b class="num" id="ecv"></b><span class="mdesc" id="ecn"></span></div>
+      <input type="range" id="ec" min="-9" max="9" step="1" value="0">
+      <div class="ends"><span>−3 整张变暗</span><span>+3 整张变亮</span></div>
+     </div>
+    </div>
+
+    <div class="grp">
+     <h3>现场</h3>
+     <p class="lab">光线</p>
+     <div class="chips" id="envs" role="group" aria-label="光线"></div>
+     <p class="lab">孔雀在干嘛</p>
+     <div class="chips" id="moves" role="group" aria-label="孔雀在干嘛"></div>
+    </div>
+
+    <div class="grp">
+     <h3>镜头和距离</h3>
+     <div class="k">
+      <div class="kh"><label for="fl">焦距</label><b class="num" id="flv"></b></div>
+      <input type="range" id="fl" min="24" max="70" step="1" value="70">
+      <div class="ends"><span>24mm 拍得广，得凑很近</span><span>70mm 拉得近，可以站远些</span></div>
+     </div>
+     <div class="k">
+      <div class="kh"><label for="bd">背景离孔雀</label><b class="num" id="bdv"></b></div>
+      <input type="range" id="bd" min="0" max="100" step="1" value="68">
+      <div class="ends"><span>0.5 米</span><span>30 米</span></div>
+     </div>
+    </div>
+
+    <div class="grp">
+     <h3>从画面能读出</h3>
+     <dl class="out">
+      <div><dt>曝光</dt><dd id="o-exp"></dd></div>
+      <div><dt>相机离孔雀</dt><dd id="o-dist"></dd></div>
+      <div><dt>清楚的范围（景深）</dt><dd id="o-dof"></dd></div>
+      <div><dt>背景</dt><dd id="o-bg"></dd></div>
+      <div><dt>动作</dt><dd id="o-mv"></dd></div>
+      <div><dt>颗粒</dt><dd id="o-nz"></dd></div>
+     </dl>
+     <button type="button" class="ghost" id="reset">恢复初始设置</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<nav class="band toc" aria-label="本页目录"><div class="wrap">
+ <a href="#try">六个小实验</a><a href="#knobs">三个旋钮</a><a href="#stops">“档”</a><a href="#aperture">光圈还管什么</a><a href="#claims">说法对一对</a><a href="#light">不同光线</a><a href="#camera">在你的相机上</a><a href="#recipes">场景配方</a><a href="#wb">白平衡和测光</a>
+</div></nav>
+
+<section class="band tint" id="try">
+ <div class="wrap">
+  <h2>六个小实验：点一下按钮，上面的相机就自动设好</h2>
+  <div class="cards" id="cards"></div>
+ </div>
+</section>
+
+<section class="band" id="knobs">
+ <div class="wrap two">
+  <div>
+   <h2>三样东西都在管亮度，真正的区别是各自的“副作用”</h2>
+   <p class="lead">拍照就是让光照到传感器（相机里感光的那块芯片，相当于以前的胶卷）上一会儿。照片多亮，取决于三件事：光圈开多大、快门开多久、ISO 把已经收到的光放大多少倍。三样东西都能把照片调亮，所以真正要选的，是你愿意接受哪一样的副作用。</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>旋钮</th><th>怎么让照片变亮</th><th>副作用</th></tr></thead>
+    <tbody>
+     <tr><td><span><b>光圈</b>：镜头里的“瞳孔”</span></td><td>开大：同一时间进来的光更多</td><td>开大：背景更虚，清楚的范围更薄；缩小：清楚的范围变厚，过了 F8 整张开始变软，F16 以后很明显</td></tr>
+     <tr><td><span><b>快门</b>：“眼睛”睁开多久（像眨眼）</span></td><td>越慢：光照进来的时间越长</td><td>慢：动的东西拖影，手一抖就糊；快：把动作定格</td></tr>
+     <tr><td><span><b>ISO</b>：把已经收到的光放大来看</span></td><td>调高：不多收光，只把已经收到的光放大</td><td>调得越高（说明光越少），颗粒（噪点）越多，暗处的颜色和细节越差</td></tr>
+    </tbody>
+   </table></div>
+  </div>
+  <div>
+   <h3>F 数为什么越小、孔越大</h3>
+   <p>F 数 = 焦距 ÷ 光孔的宽度。70mm 时，F2.8 的光孔约 25 毫米宽，F8 只有约 9 毫米。所以 F 后面的数越大，孔越小，进光越少。</p>
+   <h3>ISO 越高，为什么颗粒越多</h3>
+   <p>光其实是一颗一颗打到传感器上的，像下雨，每个像素（组成照片的一个小点）是一只小桶。雨大（光多）时，每只桶接的水差不多，画面均匀；雨小（光少）时，有的桶多几滴、有的少几滴，看上去就斑斑点点，这就是颗粒。ISO 只是把桶里那点水放大来看，不均匀也跟着放大。所以颗粒的根源是光少；ISO 高说明光少，它又把这份不均匀放大到你看得见。反过来，ISO 压低、拍暗了回家再提亮，颗粒一样会出来。</p>
+   <p>同样的光线下，传感器越大、技术越新，颗粒越少。你这台是全画幅（传感器和老式 35mm 胶卷一样大）里的顶级机身，到 ISO 3200 左右，正常大小看都很干净（放大看才有一点颗粒），再往上颗粒越来越明显。拍 RAW（相机不加工、把原始数据全存下来的文件，回家调亮度和颜色的余地大得多），再用 Lightroom 的 AI 降噪，能救回不少。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="stops">
+ <div class="wrap two">
+  <div>
+   <h2>“档”是亮度的换算单位：一档就是光多一倍或少一半</h2>
+   <ul class="plain">
+    <li><b>光圈</b> F2.8 → 4 → 5.6 → 8 → 11 → 16 → 22，每一步光少一半。中间的 3.2、3.5 这些是 1/3 档。</li>
+    <li><b>快门</b> 1/2000 → 1/1000 → 1/500 → 1/250，每一步光多一倍。</li>
+    <li><b>ISO</b> 100 → 200 → 400 → 800，每一步亮一倍。</li>
+   </ul>
+   <p style="margin-top:14px">因为单位相同，三样东西可以互相“换”：光圈缩小一档、快门放慢一档，亮度不变。相机在 A、S 模式里做的，就是这种换算。</p>
+  </div>
+  <div>
+   <h3>阴天里，这几组拍出来一样亮</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>组合</th><th>背景</th><th>会动的东西</th><th>颗粒</th></tr></thead>
+    <tbody>
+     <tr><td class="n num">F2.8 · 1/1000 · ISO 100</td><td>最虚</td><td>最清楚</td><td>干净</td></tr>
+     <tr><td class="n num">F5.6 · 1/250 · ISO 100</td><td>中等</td><td>动得快会糊</td><td>干净</td></tr>
+     <tr><td class="n num">F8 · 1/125 · ISO 100</td><td>虚得最少</td><td>最容易糊</td><td>干净</td></tr>
+     <tr><td class="n num">F8 · 1/500 · ISO 400</td><td>虚得最少</td><td>走动能定住，转头还会糊</td><td>多一点</td></tr>
+    </tbody>
+   </table></div>
+   <p class="note" style="margin-top:8px">亮度完全一样，你只是在挑副作用。这里按孔雀特写算：70mm、离孔雀不到 1 米、背景在 8 米外，所以 F8 的背景也还是虚的，只是虚得少。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="aperture">
+ <div class="wrap">
+  <h2>光圈不只是“背景虚化开关”</h2>
+  <div class="cards">
+   <div class="card"><h3>进光多少</h3><p>这是它最基本的工作：每缩小一档，进光少一半。A 模式下你感觉不到，是因为相机替你用快门补回来了。</p></div>
+   <div class="card"><h3>清楚的范围</h3><p>开大，清楚的范围变薄；缩小，变厚。拍孔雀特写时，F2.8 清楚的范围只有两三厘米，缩到 F22 也只有 20 厘米左右。</p></div>
+   <div class="card"><h3>清晰度最好的区间</h3><p>你这支镜头开到 F2.8，画面中间就很清楚；光圈缩小到 F4–F5.6，四个角也跟着清楚起来；拍风景用 F5.6–F8 整张最清楚。再往小缩，光从很小的孔穿过会散开一点（叫“衍射”），过了 F8 开始一点点变软，到 F16、F22 就很明显。</p></div>
+   <div class="card"><h3>星芒、光斑和暗角</h3><p>光圈缩小到 F11、F16 拍路灯、太阳，会出现放射状的星芒。开大光圈时，背景里的灯变成圆圆的光斑（你这支有 11 片圆弧形光圈叶片，光斑很圆），画面四角也会稍暗一点（开镜头校正就能修）。</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="claims">
+ <div class="wrap">
+  <h2>几种常见说法，对一对</h2>
+  <div class="claims">
+   <div class="claim"><span class="v h">一半对</span><h3>“光圈就是控制景深、背景虚化的，没别的功能”</h3><p>光圈首先管进光多少：开大一档，光多一倍。虚化是它顺带的效果。另外它还影响清晰度（过了 F8 开始变软）、星芒和暗角。</p></div>
+   <div class="claim"><span class="v h">拍不动的东西时对</span><h3>“先选好光圈，亮度和噪点交给快门和 ISO”</h3><p>这正是 A 模式的思路，拍静物、人像、风景、孔雀特写都可以这么想。但快门不只管亮度，还决定动的东西糊不糊；拍会动的东西要先定快门。噪点也不是能单独调的旋钮：光不够、只好提高 ISO 时，颗粒才会多；拍暗了回家再提亮也一样。</p></div>
+   <div class="claim"><span class="v n">不太对</span><h3>“景深不是光圈控制的，是焦段、镜片数量这些”</h3><p>景深（对焦的地方前后有多厚一层是清楚的）主要看两件事：光圈（F 数越大越厚），和被拍的东西在画面里占多大（离得越近、焦距越长，占得越大，景深越薄）。其中远近影响最大：距离减半，景深只剩约四分之一。光圈是最直接、最好调的那个，因为拧它不用改构图。说焦距（焦段）有关没错，站在原地变焦影响很大。镜片多少不决定景深；虚化好不好看（顺滑如奶油还是乱糟糟、光斑圆不圆）看的是镜头设计和光圈叶片，你这支有 11 片圆弧形叶片，光斑很圆。</p></div>
+   <div class="claim"><span class="v y">对，但不全</span><h3>“虚化是光圈管的”</h3><p>光圈越大越虚。但同样是 F2.8，离孔雀越近、背景离孔雀越远、焦距越长，背景越虚。还要分清：景深和背景虚化有关系，但不是一回事。只拧光圈时两个一起变；可要是让孔雀在画面里一样大，24mm 和 70mm 清楚的范围几乎一样（都约 2.5 厘米），70mm 的背景却糊得多；把背景挪远也一样，背景更糊，清楚的范围不变。第 6 个小实验就能看到。</p></div>
+   <div class="claim"><span class="v h">一半对</span><h3>“快门决定了进光量”</h3><p>快门管开多久，光圈管开多大，两个一起决定进了多少光。ISO 不增加光，只是把已经收到的光放大来看。</p></div>
+   <div class="claim"><span class="v h">一半对</span><h3>“噪点主要看机器好不好”</h3><p>机器好（传感器大、技术新），同样 ISO 下更干净，你这台就属于很好的。但同一台相机里，噪点主要看光够不够：光越少、ISO 越高，颗粒越多。</p></div>
+   <div class="claim"><span class="v y">对</span><h3>“拍什么决定用什么模式：特写用光圈优先，高速运动用快门优先”</h3><p>出发点就是这张照片最在意什么：要管背景，先定光圈；要定住动作，先定快门；剩下的亮度交给相机。</p></div>
+   <div class="claim"><span class="v y">对</span><h3>“大晴天、多云、阴天、雨天，参数全不一样”</h3><p>大晴天比阴天亮 2 档左右（4 倍），比夜里的街道亮 10 档左右（约 1000 倍）。好在 A、S 模式下相机会自动跟着变，你只要盯住自己最在意的那个参数。</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="light">
+ <div class="wrap two">
+  <div>
+   <h2>光线差一截，参数就要差一截</h2>
+   <div class="scroll"><table>
+    <thead><tr><th>光线</th><th>比大晴天暗</th><th>一组参考参数</th></tr></thead>
+    <tbody>
+     <tr><td>大晴天（影子很清楚）</td><td class="n">—</td><td class="n num">F8 · 1/500 · ISO 100</td></tr>
+     <tr><td>多云（影子淡）</td><td class="n">1 档（一半）</td><td class="n num">F8 · 1/250 · ISO 100</td></tr>
+     <tr><td>阴天（几乎没影子）</td><td class="n">2 档（1/4）</td><td class="n num">F8 · 1/125 · ISO 100</td></tr>
+     <tr><td>阴雨天、树荫下</td><td class="n">3 档（1/8）</td><td class="n num">F5.6 · 1/125 · ISO 100</td></tr>
+     <tr><td>明亮的室内</td><td class="n">约 8 档（1/256）</td><td class="n num">F2.8 · 1/250 · ISO 1600</td></tr>
+     <tr><td>夜里亮灯的街道、集市</td><td class="n">约 10 档（1/1000）</td><td class="n num">F2.8 · 1/125 · ISO 3200</td></tr>
+    </tbody>
+   </table></div>
+   <p class="note" style="margin-top:8px">都是大约值，实际交给相机测光。上面的模拟器用的就是这几档光线。</p>
+  </div>
+  <div>
+   <h3>怎么读这张表</h3>
+   <p>晴天和阴天只差 2 档，相机多半能靠快门自己调过来。进了室内一下差 8 档：光圈已经开到最大，快门也慢到再慢就会手抖，还是不够，剩下的只能靠 ISO，所以室内和夜里的照片颗粒多。</p>
+   <p>你在纽伦堡圣诞集市拍的那批，快门几乎都是 1/160、ISO 中位数两千多，正好落在表里最后一行附近。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="camera">
+ <div class="wrap">
+  <h2>在你的 A7R VI 上怎么调</h2>
+  <div class="two">
+   <ul class="plain">
+    <li><b>模式转盘</b>（机顶，按住中间的锁再转）：AUTO 全自动 · P 程序自动 · A 光圈优先 · S 快门优先 · M 手动 · 1/2 调出你存好的设置。</li>
+    <li><b>A 模式</b>：转前拨盘（或后拨盘 L）改光圈。前提是镜头光圈环停在“A”那一格；光圈环拧到数字上时，就直接用光圈环。快门由相机配，配不出合适的亮度时快门读数会闪。</li>
+    <li><b>S 模式</b>：前拨盘（或后拨盘 L）改快门，光圈由相机配；配不出来时光圈读数会闪。</li>
+    <li><b>M 模式</b>：前拨盘改光圈，后拨盘 L 改快门。ISO 手动时，屏幕上的 M.M. 刻度告诉你偏亮还是偏暗；ISO 设成 AUTO 也行，相机会用 ISO 把亮度找平。</li>
+   </ul>
+   <ul class="plain">
+    <li><b>ISO</b>：按控制轮上标着 ISO 的那一边，转动选择。出厂默认就是 ISO AUTO（自动）。</li>
+    <li><b>自动 ISO 的最慢快门</b>：MENU → Exposure/Color（曝光/颜色）→ Exposure（曝光）→ ISO AUTO Min. SS（自动 ISO 最慢快门）。默认 STD（标准），按焦距定一个不容易手抖的速度，但它不管被拍的东西动不动。拍动物、小孩，可以设 FAST、FASTER（每级快一档），或直接设 1/500；常转头、跑跳的就设 1/1000 以上。只在 P 和 A 模式起作用。</li>
+    <li><b>曝光补偿</b>（让照片整张亮一点或暗一点）：默认在后拨盘 R 上。转不动的话，按一下拨盘中间的锁定钮，弹起来、露出白线就是解锁了，再转。范围 ±5 档；M 模式下只有 ISO 设成 AUTO 才能用。</li>
+    <li><b>对准孔雀的眼睛</b>：MENU → Focus（对焦）→ Subject Recognition（被摄体识别）→ Recognition Target（识别目标）选 Bird（鸟）或 Animal（动物）。</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="recipes">
+ <div class="wrap">
+  <h2>几种常见场景的起步设置</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>拍什么</th><th>模式</th><th>光圈</th><th>快门</th><th>ISO</th><th>要点</th></tr></thead>
+   <tbody>
+    <tr><td>孔雀、动物特写（基本不动）</td><td>A</td><td class="num">F2.8–F4</td><td>相机定，最慢快门设 1/500（常转头就设 1/1000 以上）</td><td>自动</td><td>识别对象选鸟或动物；尽量靠近，让背景离得远</td></tr>
+    <tr><td>人像</td><td>A</td><td class="num">F2.8</td><td>相机定</td><td>自动</td><td>焦距 50–70mm，背景离人远一点</td></tr>
+    <tr><td>风景、建筑</td><td>A</td><td class="num">F8</td><td>相机定</td><td class="num">100</td><td>24–35mm；光线暗就上三脚架</td></tr>
+    <tr><td>赛车、跑跳的小孩和宠物</td><td>S</td><td>相机定</td><td class="num">1/1000–1/2000</td><td>自动</td><td>连拍；对焦模式用 AF-C（连续对焦：半按快门时，相机一直跟着动的东西重新对焦）</td></tr>
+    <tr><td>追拍出速度感</td><td>S</td><td>相机定</td><td class="num">1/30–1/250</td><td>自动</td><td>相机跟着车一起平移，背景拉成线条。先用 1/125–1/250 练；想用 1/30–1/60 拉出更强的线条，要在阴天、傍晚，或者加 82mm 口径的减光镜（ND 滤镜）</td></tr>
+    <tr><td>流水拉丝、车灯光轨</td><td>M</td><td class="num">F8–F11</td><td>0.5 秒到几秒</td><td class="num">100</td><td>三脚架；白天太亮要加 82mm 口径的减光镜（ND 滤镜，像给镜头戴墨镜）</td></tr>
+    <tr><td>夜景、圣诞集市</td><td>A</td><td class="num">F2.8</td><td>相机定，最慢快门设 1/125</td><td>自动（上限 12800）</td><td>拍 RAW，回家用 AI 降噪</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band tint" id="wb">
+ <div class="wrap two">
+  <div>
+   <h2>白平衡：让白的东西拍出来是白的</h2>
+   <p>不同的光本身带颜色：钨丝灯、圣诞彩灯偏橙，阴天和树荫偏蓝。白平衡就是相机判断哪里该是白色，再把整张颜色校正回来。默认的 Auto 大多数时候够用。拍 RAW 的话，回家在 Lightroom 里随便改，不损失画质。想保留夕阳或集市灯光的暖色，可以把白平衡设成 Daylight（日光），相机就不会把暖色“校正”掉。</p>
+  </div>
+  <div>
+   <h2>测光：相机先估一估画面多亮</h2>
+   <p>相机拍之前会先“看一眼”画面有多亮（这叫测光），它默认想把整个画面拍成不亮不暗。所以拍一大片白雪、白墙，它会把白的拍成灰的，这时把曝光补偿调到 +1 到 +2 档；拍黑衣服，或者夜里一大片暗处中间只有一小块亮灯，它又会拍得太亮，这时调到 −1 到 −2 档。这就是“每个模式还要调好曝光”的意思：用后拨盘 R 加加减减。</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band foot">
+ <div class="wrap">
+  <h2>模拟器怎么算的</h2>
+  <ul id="howlist">
+   <li>画面里的孔雀取自聊天里那张孔雀特写照片（抠图），背景是程序生成的花园；背景虚化按真实镜头的圆形光斑计算，颗粒、过曝和暗角也按相机的样子模拟。浏览器不支持 WebGL2 时，会退回简化的画法。</li>
+   <li>按全画幅传感器（36×24 毫米）和你的镜头 24–70mm、F2.8–F22 计算；假设你会走近或退后，让孔雀在画面里一样大（画面高度约 42 厘米）。</li>
+   <li>背景虚化用薄透镜公式算模糊圈大小；清楚的范围按全画幅常用的“允许模糊 0.03 毫米”标准算；拖影 = 快门开着的时间里孔雀移动的距离。</li>
+   <li>拖影里也算了手拿相机的抖动：按“1/焦距”的经验规则，再加机身防抖约 4 档；70mm 时快门慢过 0.6 秒左右，手持就会抖糊。</li>
+   <li>A 模式加自动 ISO 时，按索尼的做法：先放慢快门，到“最慢快门”后改为提高 ISO，ISO 到 12800 后再继续放慢快门。STD（标准）最慢快门按约 1/焦距近似，索尼没公布具体公式。</li>
+   <li>颗粒按“光越少越不均匀”的原理估算，只表示趋势，不是这台相机的实测噪点。光线亮度是常用的大约值。</li>
+   <li>相机操作出自索尼官方 α7R VI 帮助指南：<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0302B_aperture_priority.html">光圈优先</a>、<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0302_shutter_priority.html">快门优先</a>、<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0302C_manual_exposure.html">手动曝光</a>、<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0408H_ISO_auto_minimun_SS.html">自动 ISO 最慢快门</a>、<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0406B_exposure_compensation.html">曝光补偿</a>、<a href="https://helpguide.sony.net/ilc/2620/v1/en/contents/0410C_white_balance.html">白平衡</a>。</li>
+  </ul>
+ </div>
+</footer>
+
+<script id="core">
+const CORE=(()=>{
+ const FN=[2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
+ const SS=['1/8000','1/6400','1/5000','1/4000','1/3200','1/2500','1/2000','1/1600','1/1250','1/1000','1/800','1/640','1/500','1/400','1/320','1/250','1/200','1/160','1/125','1/100','1/80','1/60','1/50','1/40','1/30','1/25','1/20','1/15','1/13','1/10','1/8','1/6','1/5','1/4','0.3"','0.4"','0.5"','0.6"','0.8"','1"','1.3"','1.6"','2"','2.5"','3.2"','4"','5"','6"','8"','10"','13"','15"','20"','25"','30"'];
+ const ISO=[100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600,32000];
+ const KMAX=21;
+ const ENV=[{id:'sun',name:'大晴天',ev:15},{id:'cloud',name:'多云',ev:14},{id:'over',name:'阴天',ev:13},{id:'shade',name:'阴雨 / 树荫',ev:12},{id:'indoor',name:'室内',ev:7},{id:'night',name:'夜晚灯下',ev:5}];
+ const MOVE=[{id:'still',name:'站着不动',v:0},{id:'walk',name:'慢慢走',v:0.4},{id:'turn',name:'转头',v:1.5},{id:'run',name:'小跑',v:3}];
+ const MINSS=[{id:'std',name:'STD 标准（相机按焦距自己定）',off:0},{id:'fast',name:'FAST 快一档（快一倍）',off:-3},{id:'faster',name:'FASTER 快两档（快四倍）',off:-6},{id:'500',name:'固定 1/500',fixed:12}];
+ const MAG=0.085,COC=0.03,FRAME=36,SHAKE=0.03/16; /* SHAKE: 手抖角速度 rad/s，按“1/焦距”经验规则，再加机身防抖约 4 档 */
+ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+ const evOf=id=>ENV.find(e=>e.id===id).ev;
+ function limIdx(s){const o=MINSS.find(x=>x.id===s.minss);if(o.fixed!=null)return o.fixed;return clamp(Math.floor(3*(13-Math.log2(s.f)))+o.off,0,54);}
+ function solve(s){
+  const ev=evOf(s.env),base=3*(ev-16),tgt=s.ec,lim=limIdx(s);
+  let ai=s.ai,ti=s.ti,ki=s.ki,blink='';
+  if(s.mode==='A'){
+   if(!s.auto){const need=tgt-base+ai-ki;ti=clamp(need,0,54);if(ti!==need)blink='t';}
+   else{const need=tgt-base+ai;
+    if(need<=lim){ki=0;ti=need;if(ti<0){ti=0;blink='t';}}
+    else{ti=lim;ki=need-lim;if(ki>KMAX){ki=KMAX;ti=need-KMAX;if(ti>54){ti=54;blink='t';}}}}
+  }else if(s.mode==='S'){
+   if(!s.auto){const need=base+ti+ki-tgt;ai=clamp(need,0,18);if(ai!==need)blink='a';}
+   else{const n0=base+ti-tgt;
+    if(n0>=0){ki=0;ai=n0;if(ai>18){ai=18;blink='a';}}
+    else{ai=0;ki=-n0;if(ki>KMAX){ki=KMAX;blink='k';}}}
+  }else if(s.auto){const need=tgt-base+ai-ti;ki=clamp(need,0,KMAX);if(ki!==need)blink='k';}
+  const d3=base+ti+ki-ai;
+  return {ai,ti,ki,d3,blink,lim,ev,tgt:(s.mode==='M'&&!s.auto)?0:tgt};
+ }
+ function optics(s,r,H){
+  const f=s.f,N=Math.pow(2,(3+r.ai/3)/2),u=f*(1+1/MAG),d=s.d*1000,D=u+d;
+  const bMM=(f*MAG/N)*d/D;
+  const u24=24*(1+1/MAG),sc=(f/(D-f))/(24/(u24+d-24));
+  const t=Math.pow(2,-13+r.ti/3),v=MOVE.find(x=>x.id===s.move).v;
+  const pxPerMM=H/FRAME,mPx=v*1000*t*MAG*pxPerMM,shPx=f*SHAKE*t*pxPerMM;
+  const Hf=f*f/(N*COC)+f,near=u*(Hf-f)/(Hf+u-2*f),far=u<Hf?u*(Hf-f)/(Hf-u):Infinity;
+  const needT=v?2/(v*1000*MAG*pxPerMM):0;
+  const needIdx=v?clamp(Math.floor(3*(13+Math.log2(needT))),0,54):-1;
+  return {N,u,bPx:bMM*pxPerMM,sc,t,v,mPx,shPx,dof:far-near,S:100*Math.pow(2,r.ki/3),needIdx};
+ }
+ return {FN,SS,ISO,KMAX,ENV,MOVE,MINSS,MAG,clamp,limIdx,solve,optics};
+})();
+</script>
+<script src="real/render.js"></script>
+
+<script>
+{
+const {FN,SS,ISO,KMAX,ENV,MOVE,MINSS,clamp,solve,optics}=CORE;
+const $=s=>document.querySelector(s);
+const W=600,H=900,NF=55555,RN=3;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF={mode:'A',ai:0,ti:9,ki:0,auto:true,ec:0,env:'cloud',move:'still',f:70,d:8,minss:'std'};
+let st=Object.assign({},DEF),last=null,lastO=null;
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^(a>>>15),1|a);t=t+Math.imul(t^(t>>>7),61|t)^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+const ctxOf=c=>c.getContext('2d',{willReadFrequently:true});
+
+/* ---------- scene data (seeded, built once) ---------- */
+const R=mulberry(20261204),pick=a=>a[Math.floor(R()*a.length)];
+const FAR=Array.from({length:70},()=>({x:-60+R()*720,y:-40+R()*560,rx:30+R()*70,ry:24+R()*55,c:pick(['#1d4628','#24532e','#2b5f33','#1a3f25','#316737'])}));
+const TRUNK=[{x:70,w:26},{x:205,w:16},{x:405,w:30},{x:528,w:20}];
+const NEAR=Array.from({length:90},()=>({x:-40+R()*680,y:20+R()*520,rx:10+R()*34,ry:8+R()*26,c:pick(['#3c7638','#47863f','#579645','#2d6632','#68a24d'])}));
+const GRASS=Array.from({length:320},()=>({x:-30+R()*660,y:585+R()*330,h:14+R()*40,k:-.35+R()*.7,c:pick(['#5a8b3a','#6c9b43','#4a7a32','#82ae54'])}));
+const GLINT=Array.from({length:38},()=>({x:-20+R()*640,y:10+R()*520,r:1.6+R()*2.6}));
+const CX=W/2,CY=H*.42;
+
+let plate=null,PLATE_GLINTS=null;
+function drawBg(c,sc){
+ if(plate){c.setTransform(sc*W/plate.width,0,0,sc*H/plate.height,CX*(1-sc),CY*(1-sc));c.drawImage(plate,0,0);c.setTransform(1,0,0,1,0,0);return;}
+ c.setTransform(1,0,0,1,0,0);
+ let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#173d23');g.addColorStop(.6,'#2a5a2f');g.addColorStop(1,'#4d7a35');
+ c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.setTransform(sc,0,0,sc,CX*(1-sc),CY*(1-sc));
+ for(const b of FAR){c.fillStyle=b.c;c.beginPath();c.ellipse(b.x,b.y,b.rx,b.ry,0,0,Math.PI*2);c.fill();}
+ for(const t of TRUNK){c.fillStyle='#2f281e';c.fillRect(t.x-t.w/2,-300,t.w,890);c.fillStyle='rgba(255,236,190,.13)';c.fillRect(t.x-t.w/2,-300,t.w*.3,890);}
+ for(const b of NEAR){c.fillStyle=b.c;c.beginPath();c.ellipse(b.x,b.y,b.rx,b.ry,0,0,Math.PI*2);c.fill();}
+ g=c.createLinearGradient(0,580,0,900);g.addColorStop(0,'#4f8136');g.addColorStop(1,'#77a64d');
+ c.fillStyle=g;c.fillRect(-W,580,W*3,H*2);
+ c.lineWidth=2;
+ for(const b of GRASS){c.strokeStyle=b.c;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(b.x+b.k*b.h,b.y-b.h);c.stroke();}
+ c.setTransform(1,0,0,1,0,0);
+}
+
+function drawGlints(c,o){
+ const sc=o.sc,R0=Math.max(1,o.bPx/2);
+ c.save();c.globalCompositeOperation='lighter';
+ for(const p of (PLATE_GLINTS||GLINT)){
+  const x=CX+(p.x-CX)*sc,y=CY+(p.y-CY)*sc,r0=Math.max(.6,p.r*sc),rr=Math.max(r0,R0);
+  if(x<-rr||x>W+rr||y<-rr||y>H+rr)continue;
+  const a=Math.min(.85,.85*7*(p.e==null?1:p.e)*(r0*r0)/(rr*rr));
+  const gr=c.createRadialGradient(x,y,0,x,y,rr);
+  gr.addColorStop(0,'rgba(235,255,205,'+(a*.7).toFixed(3)+')');gr.addColorStop(.85,'rgba(235,255,205,'+a.toFixed(3)+')');gr.addColorStop(1,'rgba(235,255,205,0)');
+  c.fillStyle=gr;c.beginPath();c.arc(x,y,rr,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+}
+
+function drawPeacock(c){
+ const rnd=mulberry(99);
+ const body=new Path2D('M300 296 C346 322 362 420 377 500 C392 562 452 602 522 628 L600 652 L600 900 L372 900 C360 818 330 722 302 642 C276 562 262 474 256 404 C252 360 262 320 300 296 Z');
+ let g=c.createLinearGradient(250,0,600,0);g.addColorStop(0,'#2a9be0');g.addColorStop(.35,'#1468b0');g.addColorStop(1,'#0b3f78');
+ c.fillStyle=g;c.fill(body);
+ c.save();c.clip(body);
+ c.lineWidth=1.3;
+ for(let y=300,row=0;y<910;y+=7,row++){for(let x=236+(row%2)*5;x<612;x+=10){c.strokeStyle=rnd()<.5?'rgba(120,205,255,.38)':'rgba(5,30,70,.38)';c.beginPath();c.arc(x+rnd()*2,y,5,.15*Math.PI,.85*Math.PI);c.stroke();}}
+ c.lineCap='round';
+ c.strokeStyle='rgba(150,225,255,.22)';c.lineWidth=46;c.stroke(new Path2D('M256 404 C262 474 276 562 302 642 C330 722 360 818 372 900'));
+ c.strokeStyle='rgba(205,245,255,.2)';c.lineWidth=12;c.stroke(new Path2D('M262 404 C268 474 282 562 308 642 C336 722 366 818 378 900'));
+ c.strokeStyle='rgba(0,14,40,.38)';c.lineWidth=70;c.stroke(new Path2D('M300 296 C346 322 362 420 377 500 C392 562 452 602 522 628 L600 652'));
+ c.restore();
+ const bx=322,by=262;
+ for(let i=0;i<17;i++){
+  const a=(-100+i*4.2)*Math.PI/180,L=96+rnd()*22,tx=bx+Math.cos(a)*L,ty=by+Math.sin(a)*L;
+  c.strokeStyle='rgba(150,165,178,.9)';c.lineWidth=1.2;c.beginPath();c.moveTo(bx,by);c.lineTo(tx,ty);c.stroke();
+  c.save();c.translate(tx,ty);c.rotate(a+Math.PI/2);
+  c.fillStyle='#1d6fd0';c.beginPath();c.ellipse(0,0,4.6,9,0,0,Math.PI*2);c.fill();
+  c.fillStyle='#0a2a55';c.beginPath();c.ellipse(0,1.5,2.2,4.4,0,0,Math.PI*2);c.fill();
+  c.restore();
+ }
+ c.save();c.translate(288,300);c.rotate(-.12);
+ const hg=c.createRadialGradient(-10,-14,6,0,0,62);hg.addColorStop(0,'#2b8fd6');hg.addColorStop(1,'#0b3c74');
+ c.fillStyle=hg;c.beginPath();c.ellipse(0,0,60,47,0,0,Math.PI*2);c.fill();c.clip();
+ for(let y=-50,row=0;y<50;y+=5,row++){for(let x=-62+(row%2)*3;x<62;x+=6){c.fillStyle=rnd()<.5?'rgba(110,200,255,.38)':'rgba(4,25,60,.38)';c.beginPath();c.arc(x,y,1.6,0,Math.PI*2);c.fill();}}
+ c.restore();
+ c.fillStyle='#cdbba6';c.strokeStyle='#8d7c69';c.lineWidth=1.5;
+ c.beginPath();c.moveTo(240,287);c.quadraticCurveTo(196,293,150,327);c.quadraticCurveTo(190,316,242,314);c.closePath();c.fill();c.stroke();
+ c.beginPath();c.moveTo(242,314);c.quadraticCurveTo(204,322,166,332);c.quadraticCurveTo(206,334,244,328);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#5a4a3c';c.beginPath();c.ellipse(214,300,6,2.4,-.25,0,Math.PI*2);c.fill();
+ c.fillStyle='#f3ecdc';
+ c.beginPath();c.moveTo(244,284);c.quadraticCurveTo(276,266,322,272);c.quadraticCurveTo(298,283,268,289);c.quadraticCurveTo(254,292,244,291);c.closePath();c.fill();
+ c.beginPath();c.moveTo(262,316);c.quadraticCurveTo(292,330,326,309);c.quadraticCurveTo(320,326,298,333);c.quadraticCurveTo(274,337,262,324);c.closePath();c.fill();
+ c.fillStyle='#120b06';c.beginPath();c.arc(284,300,10.5,0,Math.PI*2);c.fill();
+ const ig=c.createRadialGradient(284,300,2,284,300,9);ig.addColorStop(0,'#c47a33');ig.addColorStop(1,'#7a4519');
+ c.fillStyle=ig;c.beginPath();c.arc(284,300,8.5,0,Math.PI*2);c.fill();
+ c.fillStyle='#0d0805';c.beginPath();c.arc(284,300,4.2,0,Math.PI*2);c.fill();
+ c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(281,297,1.8,0,Math.PI*2);c.fill();
+}
+
+/* ---------- blur helpers ---------- */
+function boxH(s,t,w,h,r){
+ if(r<1){t.set(s);return;}
+ const inv=1/(2*r+1),m=Math.min(r,w-1);
+ for(let y=0;y<h;y++){const o=y*w*4;
+  for(let c=0;c<4;c++){let acc=(r+1)*s[o+c];
+   for(let k=1;k<=m;k++)acc+=s[o+k*4+c];
+   acc+=(r-m)*s[o+(w-1)*4+c];
+   for(let x=0;x<w;x++){t[o+x*4+c]=acc*inv;const xa=x+r+1,xr=x-r;acc+=s[o+(xa>w-1?w-1:xa)*4+c]-s[o+(xr<0?0:xr)*4+c];}}}
+}
+function boxV(s,t,w,h,r){
+ if(r<1){t.set(s);return;}
+ const inv=1/(2*r+1),row=w*4,m=Math.min(r,h-1);
+ for(let x=0;x<w;x++){const o=x*4;
+  for(let c=0;c<4;c++){let acc=(r+1)*s[o+c];
+   for(let k=1;k<=m;k++)acc+=s[o+k*row+c];
+   acc+=(r-m)*s[o+(h-1)*row+c];
+   for(let y=0;y<h;y++){t[o+y*row+c]=acc*inv;const ya=y+r+1,yr=y-r;acc+=s[o+(ya>h-1?h-1:ya)*row+c]-s[o+(yr<0?0:yr)*row+c];}}}
+}
+function boxes(sigma){const n=3,wI=Math.sqrt(12*sigma*sigma/n+1);let wl=Math.floor(wI);if(wl%2===0)wl--;const m=Math.round((12*sigma*sigma-n*wl*wl-4*n*wl-3*n)/(-4*wl-4));const out=[];for(let i=0;i<n;i++)out.push(((i<m?wl:wl+2)-1)/2);return out;}
+function gblur(d,w,h,sigma){const tmp=new Uint8ClampedArray(d.length);for(const r of boxes(sigma)){boxH(d,tmp,w,h,r);boxV(tmp,d,w,h,r);}}
+
+/* ---------- canvases ---------- */
+const view=$('#view'),vctx=view.getContext('2d'),glc=$('#gl'),loading=$('#loading');
+let engine=null,use2D=!window.RealCam;
+const bgFull=mk(W,H),bgHalf=mk(W/2,H/2),bgOut=mk(W,H),sub=mk(W,H),mv=mk(W,H),comp=mk(W,H);
+const mini=$('#mini'),mctx=mini.getContext('2d');
+drawPeacock(ctxOf(sub));
+const NL=new Float32Array(W*H),NC=new Float32Array(W*H*3);
+{const R2=mulberry(7);const fill=a=>{for(let i=0;i<a.length;i+=2){const u=R2()||1e-9,v=R2(),m=Math.sqrt(-2*Math.log(u));a[i]=m*Math.cos(6.2831853*v);if(i+1<a.length)a[i+1]=m*Math.sin(6.2831853*v);}};fill(NL);fill(NC);}
+const LIN=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);}
+const OUT=new Uint8ClampedArray(4096);for(let i=0;i<4096;i++){const x=i/4095;OUT[i]=Math.round(255*(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));}
+const MF=new Float32Array(W*H*4),MT=new Float32Array(W*H*4),SHK=new Uint8ClampedArray(W*H*4);
+
+let bgKey='',mvKey='';
+function buildBg(o){
+ const g=ctxOf(bgFull);drawBg(g,o.sc);
+ const sigma=o.bPx/3.5,out=ctxOf(bgOut);
+ out.clearRect(0,0,W,H);
+ if(sigma<.6){out.drawImage(bgFull,0,0);return;}
+ if(sigma<3){const id=g.getImageData(0,0,W,H);gblur(id.data,W,H,sigma);out.putImageData(id,0,0);return;}
+ const h=ctxOf(bgHalf);h.clearRect(0,0,W/2,H/2);h.drawImage(bgFull,0,0,W/2,H/2);
+ const id=h.getImageData(0,0,W/2,H/2);gblur(id.data,W/2,H/2,sigma/2);h.putImageData(id,0,0);
+ out.imageSmoothingEnabled=true;out.imageSmoothingQuality='high';out.drawImage(bgHalf,0,0,W,H);
+}
+function buildMotion(r){
+ const c=ctxOf(mv);c.clearRect(0,0,W,H);
+ if(r<1){c.drawImage(sub,0,0);return;}
+ const id=ctxOf(sub).getImageData(0,0,W,H),d=id.data,n=d.length;
+ for(let i=0;i<n;i+=4){const a=d[i+3]/255;MF[i]=d[i]*a;MF[i+1]=d[i+1]*a;MF[i+2]=d[i+2]*a;MF[i+3]=d[i+3];}
+ boxH(MF,MT,W,H,r);
+ for(let i=0;i<n;i+=4){const a=MT[i+3];if(a>.5){const k=255/a;d[i]=MT[i]*k;d[i+1]=MT[i+1]*k;d[i+2]=MT[i+2]*k;d[i+3]=a;}else{d[i]=d[i+1]=d[i+2]=d[i+3]=0;}}
+ c.putImageData(id,0,0);
+}
+function expose(img,d3,S){
+ const g=Math.pow(2,clamp(d3/3,-8,8)),kS=S/(100*NF),rd=RN*S/(100*NF),rd2=rd*rd,p=img.data;
+ for(let i=0,j=0;i<p.length;i+=4,j++){
+  const nl=NL[j],j3=j*3;
+  for(let c=0;c<3;c++){
+   const V=LIN[p[i+c]]*g;
+   let x=V+Math.sqrt(V*kS+rd2)*(.78*nl+.45*NC[j3+c]);
+   if(x<0)x=0;
+   const y=x<.8?x:.8+.2*(1-Math.exp(-(x-.8)/.2));
+   p[i+c]=OUT[(y*4095)|0];
+  }
+ }
+}
+function render(){
+ const r=last,o=lastO;
+ if(engine){
+  engine.render({ev:r.d3/3,iso:o.S,fnum:o.N,bgBlur:o.bPx/H,bgScale:o.sc,motion:o.mPx/H,shake:o.shPx/H});
+  mctx.drawImage(glc,0,0,mini.width,mini.height);
+  return;
+ }
+ if(!use2D)return;
+ loading.hidden=true;
+ const key=st.f+'|'+r.ai+'|'+st.d.toFixed(3);
+ if(key!==bgKey){bgKey=key;buildBg(o);}
+ const mr=o.mPx<2?0:Math.max(1,Math.round((o.mPx-1)/2)),mkey=String(mr);
+ if(mkey!==mvKey){mvKey=mkey;buildMotion(mr);}
+ const c=ctxOf(comp);c.globalCompositeOperation='source-over';
+ c.drawImage(bgOut,0,0);drawGlints(c,o);c.drawImage(mv,0,0);
+ const img=c.getImageData(0,0,W,H);
+ if(o.shPx>=2){boxH(img.data,SHK,W,H,Math.max(1,Math.round((o.shPx-1)/2)));img.data.set(SHK);}
+ expose(img,r.d3,o.S);vctx.putImageData(img,0,0);
+ mctx.drawImage(view,0,0,mini.width,mini.height);
+}
+let raf=0;
+function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render();});}
+
+/* ---------- text helpers ---------- */
+const fmt3=x=>x===0?'±0.0':(x>0?'+':'−')+(Math.abs(x)/3).toFixed(1);
+const tTxt=i=>SS[i].includes('"')?SS[i].replace('"',' 秒'):SS[i]+' 秒';
+const dFromU=u=>.5*Math.pow(60,u/100);
+const uFromD=d=>Math.round(100*Math.log(d/.5)/Math.log(60));
+const dTxt=d=>d<10?(Math.round(d*10)/10).toString():Math.round(d).toString();
+function expTxt(d3){if(d3===0)return '亮度正好';return d3>0?'比相机认为的正常亮 '+(d3/3).toFixed(1)+' 档':'比相机认为的正常暗 '+(-d3/3).toFixed(1)+' 档';}
+const bgWord=p=>p<2.5?'几乎是清楚的':p<8?'稍微有点虚':p<22?'明显虚化':'虚成一片奶油';
+function mvWord(o){
+ if(o.shPx>=2)return '手拿着拍会抖糊，得上三脚架'+(o.v&&o.mPx>=2?'；孔雀本身也在拖影':'');
+ if(!o.v)return '孔雀没动，不会拖影';
+ const p=o.mPx;return p<2?'清楚':p<5?'边缘有一点点糊':p<12?'能看出拖影':'糊成一片';
+}
+const nzBase=S=>S<=800?'很干净':S<=3200?'放大看有一点颗粒':S<=12800?'颗粒明显':'颗粒很重';
+function nzWord(S,d3){let w=nzBase(S);if(d3<=-6)w+='；画面偏暗，回家再提亮，颗粒会更多';return w;}
+const MDESC={A:'光圈优先：你定光圈，相机自动配快门。想管背景虚不虚时用。',S:'快门优先：你定快门，相机自动配光圈。拍会动的东西时用。',M:'手动：光圈和快门都由你定；ISO 可以手动，也可以交给相机。'};
+
+function status(r,o){
+ const F='<b>F'+FN[r.ai]+'</b>',T='<b>'+tTxt(r.ti)+'</b>',I='<b>ISO '+ISO[r.ki]+'</b>',out=[];
+ const dev=r.d3-r.tgt,miss=(dev>0?'亮 ':'暗 ')+(Math.abs(dev)/3).toFixed(1)+' 档',want=r.tgt?'比你用曝光补偿要的（'+fmt3(r.tgt)+' 档）':'比正常';
+ const tips=[],add=(ok,t)=>{if(ok)tips.push(t);},adv=()=>tips.length?tips.join('，或者')+'。':'已经到这台相机和镜头的极限了。';
+ if(st.mode==='A'){
+  if(r.blink==='t'&&dev>0){add(r.ai<18,'把光圈缩小（F 数调大）');add(!st.auto&&r.ki>0,'降低 ISO');out.push('还是太亮：快门已经到最快 1/8000 秒，照片仍'+want+miss+'。'+adv());}
+  else if(r.blink==='t'){add(r.ai>0,'开大光圈');add(!st.auto&&r.ki<25,'提高 ISO');out.push('还是太暗：快门已经慢到 30 秒，照片仍'+want+miss+'。'+adv());}
+  else if(!st.auto)out.push('你定了 '+F+' 和 '+I+'，相机自动把快门配到 '+T+'。');
+  else if(r.ki===0)out.push('你定了 '+F+'。光线够：相机用最低的 ISO 100，快门自动配到 '+T+'。');
+  else if(r.ki<KMAX||r.ti===r.lim)out.push('光线不够了：快门放慢到 <b>'+tTxt(r.lim)+'</b>就不再放慢（这是自动 ISO 的“最慢快门”），剩下的靠提高 ISO，现在是 '+I+'。');
+  else out.push('很暗：ISO 已经到自动上限 12800，相机只好继续放慢快门，现在是 '+T+'。');
+ }else if(st.mode==='S'){
+  if(r.blink==='a'&&dev<0){add(r.ti<54,'放慢快门');add(!st.auto&&r.ki<25,'提高 ISO');add(!st.auto&&r.ki<KMAX,'打开自动 ISO');out.push('还是太暗：光圈已经开到最大 F2.8，照片仍'+want+miss+'。'+adv());}
+  else if(r.blink==='a'){add(r.ti>0,'把快门调快');add(!st.auto&&r.ki>0,'降低 ISO');out.push('还是太亮：光圈已经缩到最小 F22，照片仍'+want+miss+'。'+adv());}
+  else if(r.blink==='k'){add(r.ti<54,'放慢快门');out.push('还是太暗：光圈已经开到最大，ISO 也到自动上限 12800，照片仍'+want+miss+'。'+adv());}
+  else if(st.auto&&r.ki>0)out.push('你定了 '+T+'。光圈已经开到最大 F2.8 还不够亮，相机把 ISO 提到 '+I+'。');
+  else out.push('你定了 '+T+(st.auto?'':'和 '+I)+'，相机自动把光圈配到 '+F+'。');
+ }else{
+  if(st.auto&&r.blink==='k'){if(dev<0){add(r.ai>0,'开大光圈');add(r.ti<54,'放慢快门');}else{add(r.ai<18,'把光圈缩小');add(r.ti>0,'把快门调快');}out.push('ISO 到头了（自动范围 100–12800），照片仍'+want+miss+'。'+adv());}
+  else if(st.auto)out.push('你定了 '+F+' 和 '+T+'，相机用 ISO 把亮度找平：现在是 '+I+'。');
+  else out.push('全部由你定。相机只用画面下方的刻度提醒你：'+expTxt(r.d3)+'。');
+ }
+ if(o.shPx>=2){
+  const s2=['上三脚架'];
+  if(st.mode==='A'&&r.ai>0)s2.push('开大光圈');
+  if(st.mode==='A'&&!st.auto&&r.ki<25)s2.push('提高 ISO');
+  if(st.mode==='S'&&r.ti>0)s2.push('把快门调快');
+  if(st.mode==='M')s2.push('把快门调快，再用光圈或 ISO 把亮度补回来');
+  out.push('快门 '+T+'太慢，手拿着拍会抖糊（机身防抖也顶不住）：'+s2.join('，或者')+'。'+(o.t>=1?'而且活的孔雀很难几秒一动不动。':''));
+ }
+ if(o.v&&o.mPx>=5)out.push('孔雀在动，'+T+'太慢，会拖影；想拍清楚，大约要 <b>'+tTxt(o.needIdx)+'</b>或更快。');
+ if(ISO[r.ki]>3200&&dev<=0)out.push('ISO '+ISO[r.ki]+'：'+nzBase(ISO[r.ki])+'。拍 RAW，回家用 Lightroom 的 AI 降噪能救回不少。');
+ return out.join(' ');
+}
+
+/* ---------- build controls ---------- */
+const chip=(arr,key)=>arr.map(x=>'<button type="button" data-'+key+'="'+x.id+'">'+x.name+'</button>').join('');
+$('#envs').innerHTML=chip(ENV,'env');
+$('#moves').innerHTML=chip(MOVE,'move');
+$('#minss').innerHTML=MINSS.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');
+
+const LABS=[
+ {t:'只拧光圈，会怎样？',p:'A 模式，ISO 固定 100，多云，孔雀不动。把<b>光圈</b>从 F2.8 慢慢拧到 F16。',w:'亮度不变：相机在悄悄放慢快门（快门滑块自己在走）。背景从一片奶油变得能看出树干。',k:'#ap',s:{mode:'A',ai:0,auto:false,ki:0,env:'cloud',move:'still'}},
+ {t:'拨盘调快门，控制亮度',p:'M 模式，光圈 F2.8、ISO 100 都固定。左右拧<b>快门</b>。',w:'快门每慢一档，画面亮一倍；画面下方的刻度显示偏了几档。这就是“定好光圈，用拨盘调快门控制亮度”。',k:'#sh',s:{mode:'M',ai:0,ti:6,auto:false,ki:0,env:'cloud',move:'still'}},
+ {t:'孔雀一动，快门说了算',p:'A 模式，阴天，孔雀在转头，ISO 固定 100。把<b>光圈</b>从 F2.8 拧到 F11。',w:'光圈越小，相机配的快门越慢，到 1/60 秒时头已经糊了。拍会动的东西，只盯着光圈不够。',k:'#ap',s:{mode:'A',ai:0,auto:false,ki:0,env:'over',move:'turn'}},
+ {t:'S 模式：先把动作定住',p:'S 模式，阴天，孔雀小跑，自动 ISO。把<b>快门</b>从 1/60 往 1/4000 拧。',w:'拖影慢慢消失；相机先把光圈开到最大 F2.8，再不够就自动提高 ISO。拍赛车、跑跳的小孩就是这一套。',k:'#sh',s:{mode:'S',ti:21,auto:true,env:'over',move:'run'}},
+ {t:'天黑了，ISO 顶上来',p:'A 模式 F2.8，自动 ISO。把<b>光线</b>从大晴天依次点到室内、夜晚灯下，最后把“快门最慢放到”改成 1/500。',w:'先是快门变慢；慢到约 1/80 秒后快门不动了，ISO 开始往上爬；要求 1/500 时，ISO 冲到 12800，颗粒明显。',k:'#envs button',s:{mode:'A',ai:0,auto:true,env:'sun',move:'still'}},
+ {t:'焦距和距离也管虚化',p:'A 模式 F2.8。先把<b>焦距</b>从 70mm 拉到 24mm，再把<b>背景离孔雀</b>从 8 米拉到 1 米。',w:'模拟器假设你走近，让孔雀一样大：24mm 时得凑到约 30 厘米，背景虚化弱了一截；背景越近也越清楚。可清楚的范围几乎没变，说明景深和虚化不是一回事。',k:'#fl',s:{mode:'A',ai:0,auto:true,env:'cloud',move:'still'}}
+];
+$('#cards').innerHTML=LABS.map((l,i)=>'<div class="card"><h3>'+l.t+'</h3><p>'+l.p+'</p><p><b>看：</b>'+l.w+'</p><button type="button" class="go" data-lab="'+i+'" aria-label="一键设好：'+l.t+'">一键设好</button></div>').join('');
+
+/* ---------- update ---------- */
+function setPressed(sel,attr,val){for(const b of document.querySelectorAll(sel))b.setAttribute('aria-pressed',b.dataset[attr]===val?'true':'false');}
+function update(){
+ const r=solve(st),o=optics(st,r,H);last=r;lastO=o;
+ setPressed('.seg button','mode',st.mode);setPressed('#envs button','env',st.env);setPressed('#moves button','move',st.move);
+ $('#mdesc').textContent=MDESC[st.mode];
+ const apAuto=st.mode==='S',shAuto=st.mode==='A';
+ const ap=$('#ap'),sh=$('#sh'),iso=$('#iso'),ec=$('#ec');
+ ap.disabled=apAuto;ap.value=r.ai;$('#apv').textContent='F'+FN[r.ai];$('#apa').hidden=!apAuto;ap.setAttribute('aria-valuetext','F'+FN[r.ai]);
+ sh.disabled=shAuto;sh.value=r.ti;$('#shv').textContent=SS[r.ti];$('#sha').hidden=!shAuto;sh.setAttribute('aria-valuetext',tTxt(r.ti));
+ iso.disabled=st.auto;iso.value=r.ki;$('#isov').textContent=ISO[r.ki];$('#isoa').hidden=!st.auto;iso.setAttribute('aria-valuetext','ISO '+ISO[r.ki]);
+ $('#isoauto').checked=st.auto;
+ $('#minssrow').hidden=!(st.mode==='A'&&st.auto);$('#minss').value=st.minss;
+ const ecOff=st.mode==='M'&&!st.auto;
+ ec.disabled=ecOff;ec.value=st.ec;$('#ecv').textContent=fmt3(st.ec);$('#ecn').textContent=ecOff?'M 模式要先打开自动 ISO 才能用':'';ec.setAttribute('aria-valuetext',fmt3(st.ec)+' 档');
+ $('#fl').value=st.f;$('#flv').textContent=st.f+'mm';$('#fl').setAttribute('aria-valuetext',st.f+' 毫米');
+ $('#bd').value=uFromD(st.d);$('#bdv').textContent=dTxt(st.d)+' 米';$('#bd').setAttribute('aria-valuetext',dTxt(st.d)+' 米');
+ $('#osd-mode').textContent=st.mode;
+ $('#osd-t').textContent=SS[r.ti];$('#osd-t').className=r.blink==='t'?'blink':'';
+ $('#osd-f').textContent='F'+FN[r.ai];$('#osd-f').className=r.blink==='a'?'blink':'';
+ $('#osd-ec').textContent=ecOff?'M.M. '+fmt3(r.d3):fmt3(st.ec);
+ $('#osd-iso').textContent=(st.auto?'ISO AUTO ':'ISO ')+ISO[r.ki];$('#osd-iso').className=r.blink==='k'?'blink':'';
+ $('#osd-m').style.left=(50+clamp(r.d3/3,-3.2,3.2)/3*48)+'%';
+ $('#cap').innerHTML=status(r,o);
+ const um=o.u/1000;
+ $('#o-exp').textContent=expTxt(r.d3)+(r.tgt?'（你用曝光补偿要的是 '+fmt3(r.tgt)+' 档）':'');
+ $('#o-dist').textContent='约 '+(um<1?um.toFixed(2):um.toFixed(1))+' 米'+(um<.5?'，这么近孔雀多半会躲':'');
+ const cm=o.dof/10;$('#o-dof').textContent='约 '+(cm<10?cm.toFixed(1):Math.round(cm))+' 厘米（眼睛前后加起来）';
+ $('#o-bg').textContent=bgWord(o.bPx);
+ $('#o-mv').textContent=mvWord(o);
+ $('#o-nz').textContent=nzWord(ISO[r.ki],r.d3);
+ $('#stv').innerHTML=[st.mode,SS[r.ti],'F'+FN[r.ai],'ISO '+ISO[r.ki],ecOff?'M.M. '+fmt3(r.d3):fmt3(st.ec)].map(x=>'<span>'+x+'</span>').join('');
+ schedule();
+}
+
+/* ---------- events ---------- */
+for(const b of document.querySelectorAll('.seg button'))b.addEventListener('click',()=>{if(last){st.ai=last.ai;st.ti=last.ti;st.ki=last.ki;}st.mode=b.dataset.mode;update();});
+$('#envs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.env=b.dataset.env;update();}});
+$('#moves').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.move=b.dataset.move;update();}});
+$('#ap').addEventListener('input',e=>{st.ai=+e.target.value;update();});
+$('#sh').addEventListener('input',e=>{st.ti=+e.target.value;update();});
+$('#iso').addEventListener('input',e=>{st.ki=+e.target.value;update();});
+$('#ec').addEventListener('input',e=>{st.ec=+e.target.value;update();});
+$('#fl').addEventListener('input',e=>{st.f=+e.target.value;update();});
+$('#bd').addEventListener('input',e=>{st.d=dFromU(+e.target.value);update();});
+$('#minss').addEventListener('change',e=>{st.minss=e.target.value;update();});
+$('#isoauto').addEventListener('change',e=>{if(last)st.ki=last.ki;st.auto=e.target.checked;update();});
+$('#reset').addEventListener('click',()=>{st=Object.assign({},DEF);$('#labhint').hidden=true;update();});
+$('#cards').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-lab]');if(!b)return;
+ const l=LABS[+b.dataset.lab];st=Object.assign({},DEF,l.s);
+ const h=$('#labhint');h.innerHTML='<b>实验：</b>'+l.p;h.hidden=false;
+ update();
+ $('#lab').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+ const k=document.querySelector(l.k);if(k)k.focus({preventScroll:true});
+});
+
+const bar=$('#sticky');let camVis=true,labVis=true;
+const showBar=()=>{bar.hidden=camVis||!labVis;};
+const ioCam=new IntersectionObserver(es=>{camVis=es[es.length-1].isIntersecting;showBar();},{threshold:.2});ioCam.observe($('#screen'));
+const ioLab=new IntersectionObserver(es=>{labVis=es[es.length-1].isIntersecting;showBar();});ioLab.observe($('#lab'));
+
+/* ---------- photographic renderer (real/render.js), with a 2D fallback ---------- */
+function placeAF(){const e=window.RealCam&&RealCam.eye;if(!e)return;const af=$('#osd-af');af.style.left=(e.x*100-4.9)+'%';af.style.top=(e.y*100-3.3)+'%';}
+const REAL_NOTE='孔雀取自聊天里那张孔雀特写照片（抠图），背景是程序生成的花园；虚化、拖影、手抖和颗粒按光学公式计算，算法写在页面最后。';
+function go2D(){use2D=true;bgKey='';mvKey='';schedule();}
+function startReal(){
+ if(!window.RealCam)return;
+ RealCam.create(glc).then(e=>{
+  engine=e;glc.hidden=false;view.hidden=true;loading.hidden=true;
+  placeAF();$('#note').textContent=REAL_NOTE;schedule();
+ }).catch(()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const s=ctxOf(sub);s.clearRect(0,0,W,H);s.drawImage(img,0,0,W,H);
+   try{
+    plate=RealCam.makeBackground(1200,1800);
+    const g=plate.glints;
+    if(g){PLATE_GLINTS=[];for(let i=0;i+3<g.length;i+=4)PLATE_GLINTS.push({x:g[i]*W,y:g[i+1]*H,r:Math.sqrt(g[i+2]/Math.PI)*W/1600,e:Math.min(1,g[i+3]/6)});}
+   }catch(err){plate=null;PLATE_GLINTS=null;}
+   placeAF();$('#note').textContent=REAL_NOTE;go2D();
+  };
+  img.onerror=go2D;
+  img.src=RealCam.subjectUrl;
+ });
+}
+
+update();
+startReal();
+}
+</script>
+</body>
+</html>
